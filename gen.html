@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>近代歴史・社会講義 復習Webクイズ</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Helvetica Neue', Arial, sans-serif; }
+    body { background-color: #f4f7f6; color: #333; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; }
+    .quiz-card { background: white; max-width: 650px; width: 100%; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 30px; }
+    
+    /* 共通見出し・ヘッダー */
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px; }
+    .progress { font-weight: bold; color: #4A90E2; }
+    
+    /* スタート画面のボタン */
+    .menu-btn { display: block; width: 100%; padding: 15px; margin-bottom: 15px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; cursor: pointer; text-align: center; transition: 0.2s; border: none; }
+    .btn-quiz { background-color: #4A90E2; color: white; }
+    .btn-quiz:hover { background-color: #357abd; }
+    .btn-list { background-color: #6c757d; color: white; }
+    .btn-list:hover { background-color: #5a6268; }
+
+    /* クイズ画面 */
+    .question { font-size: 1.1rem; font-weight: bold; margin-bottom: 20px; line-height: 1.5; white-space: pre-wrap; }
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    .option-btn { padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 8px; background: white; text-align: left; font-size: 0.95rem; cursor: pointer; transition: 0.2s; }
+    .option-btn:hover:not(:disabled) { background-color: #f0f7ff; border-color: #4A90E2; }
+    .option-btn:disabled { cursor: default; }
+    .option-btn.selected { background-color: #fff3cd; border-color: #ffc107; font-weight: bold; }
+    .option-btn.correct { background-color: #d4edda !important; border-color: #28a745 !important; color: #155724; font-weight: bold; }
+    .option-btn.wrong { background-color: #f8d7da !important; border-color: #dc3545 !important; color: #721c24; text-decoration: line-through; }
+    
+    #submit-multi-btn { margin-top: 15px; padding: 12px; background: #ff9800; color: white; border: none; border-radius: 6px; font-size: 1rem; cursor: pointer; width: 100%; font-weight: bold; display: none; }
+    #submit-multi-btn:hover { background: #e68a00; }
+    
+    .feedback { margin-top: 20px; padding: 15px; border-radius: 8px; background: #eef6ff; border-left: 5px solid #4A90E2; display: none; white-space: pre-wrap; }
+    .feedback-title { font-weight: bold; margin-bottom: 5px; }
+    
+    .nav-container { display: flex; justify-content: space-between; margin-top: 20px; }
+    .nav-btn { padding: 12px 20px; color: white; border: none; border-radius: 6px; font-size: 1rem; cursor: pointer; display: none; }
+    .nav-btn.prev { background: #6c757d; }
+    .nav-btn.prev:hover { background: #5a6268; }
+    .nav-btn.next { background: #4A90E2; margin-left: auto; }
+    .nav-btn.next:hover { background: #357abd; }
+    
+    /* リザルト画面 */
+    .result-box { text-align: center; padding: 30px 10px; }
+    .score { font-size: 2.5rem; font-weight: bold; color: #4A90E2; margin: 15px 0; }
+    .restart-btn { padding: 12px 25px; background: #28a745; color: white; border: none; border-radius: 6px; font-size: 1rem; cursor: pointer; margin-bottom: 10px; width: 100%; max-width: 300px; display: inline-block;}
+    .retry-btn { background: #ff9800; }
+    .retry-btn:hover { background: #e68a00; }
+    
+    /* 一覧画面 */
+    .qa-item { background: #fdfdfd; border: 1px solid #ddd; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+    .qa-q { font-weight: bold; margin-bottom: 10px; border-bottom: 1px dashed #ccc; padding-bottom: 5px; }
+    .qa-a { color: #d32f2f; font-weight: bold; margin-bottom: 10px; font-size: 0.95rem; }
+    .qa-exp { background: #eef6ff; padding: 10px; border-radius: 5px; font-size: 0.9rem; line-height: 1.4; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+
+<div class="quiz-card">
+  <!-- スタート画面 -->
+  <div id="start-screen">
+    <div class="header">
+      <h2>近代歴史・社会講義 小テスト復習</h2>
+    </div>
+    <p style="margin-bottom: 25px; text-align: center;">学習モードを選んでください。</p>
+    <button class="menu-btn btn-quiz" onclick="startQuiz()">📝 クイズ形式で解く</button>
+    <button class="menu-btn btn-list" onclick="showList()">📖 全問題と解答一覧を見る</button>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="quiz-screen" style="display:none;">
+    <div class="header">
+      <h2>小テスト問題集</h2>
+      <span class="progress" id="progress">第 1 / 30 問</span>
+    </div>
+    <div class="question" id="question">問題文がここに表示されます</div>
+    <div class="options" id="options"></div>
+    
+    <button id="submit-multi-btn" onclick="submitMulti()">2つ選んで解答を確定する</button>
+
+    <div class="feedback" id="feedback">
+      <div class="feedback-title" id="feedback-title"></div>
+      <div id="feedback-text"></div>
+    </div>
+    
+    <div class="nav-container">
+      <button class="nav-btn prev" id="prev-btn" onclick="prevQuestion()">⬅ 前の問題へ</button>
+      <button class="nav-btn next" id="next-btn" onclick="nextQuestion()">次の問題へ ➔</button>
+    </div>
+    
+    <div style="text-align: center; margin-top: 30px;">
+      <a href="#" onclick="backToMenu(); return false;" style="color: #666; font-size: 0.9rem;">スタート画面に戻る</a>
+    </div>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div id="result-screen" style="display:none;" class="result-box">
+    <h2>お疲れ様でした！結果発表</h2>
+    <p>あなたの正解数は...</p>
+    <div class="score" id="score">0 / 30</div>
+    
+    <!-- 追加：間違えた問題だけをやり直すボタン -->
+    <button id="retry-btn" class="restart-btn retry-btn" onclick="startRetry()" style="display: none;">間違えた問題だけをやり直す</button><br>
+    
+    <button class="restart-btn" onclick="startQuiz()">最初から全問挑戦する</button><br><br>
+    <a href="#" onclick="backToMenu(); return false;" style="color: #666; font-size: 0.9rem;">スタート画面に戻る</a>
+  </div>
+
+  <!-- 一覧表示画面 -->
+  <div id="list-screen" style="display:none;">
+    <div class="header">
+      <h2>全問題・解答一覧</h2>
+      <button onclick="backToMenu()" style="padding: 5px 10px; cursor: pointer; border-radius: 4px; border: 1px solid #ccc; background: white;">戻る</button>
+    </div>
+    <div id="qa-list-container"></div>
+    <div style="text-align: center; margin-top: 20px;">
+      <button class="menu-btn btn-list" onclick="backToMenu()">スタート画面に戻る</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const quizData = [
+  {
+    q: "第1問：近代世界システムにおける植民地と奴隷の説明について「誤っているもの」を1つ選べ。",
+    options: ["植民地ではヨーロッパで必要な農産物や鉱物などを安価に生産した", "新大陸の奴隷はヨーロッパ系の人びとの所有物として決して解放されることはなかった", "ヨーロッパは植民地化を進める上で現地の対立関係を巧に利用した", "植民地における労働力のコストを安価にするため奴隷制が必要であった"],
+    answer: 1,
+    explain: "過酷な制度下でしたが、遺言や買い戻し等により自由を得た「解放奴隷」も存在したため『決して解放されなかった』は誤りです。"
+  },
+  {
+    q: "第2問：大西洋を囲むエリアの宗主国を中心に行われた農産物や鉱物、武器、奴隷を運んだ貿易を何というか。",
+    options: ["不平等貿易", "国際貿易", "三角貿易", "奴隷貿易", "大陸間貿易"],
+    answer: 2,
+    explain: "ヨーロッパ、アフリカ、アメリカの3地域を結ぶ大西洋の貿易構造を「三角貿易」と呼びます。"
+  },
+  {
+    q: "第3問：人種と根拠なく能力や性格を結びつけ序列化する考え方を何というか。",
+    options: ["序列主義", "自民族中心主義", "能力主義", "優生主義", "人種主義"],
+    answer: 4,
+    explain: "身体的特徴（人種）に根拠なく性格や能力を結びつけて優劣をつける思想を「人種主義（レイシズム）」と言います。"
+  },
+  {
+    q: "第4問：第二次産業革命と経済不況を背景に、主に欧米の強国が投資先、市場、原材料の供給地を求め植民地を拡大する方針を何というか。",
+    options: ["植民地主義", "開発資本主義", "帝国主義", "独占資本主義", "大国主義"],
+    answer: 2,
+    explain: "19世紀後半、欧米列強が軍事力を背景に対外進出を強めた動きを「帝国主義」と呼びます。"
+  },
+  {
+    q: "第5問：進化論とその影響についての説明として誤っているものを2つ選べ。",
+    options: [
+      "種は環境に適した特性が保存されることで変化する",
+      "それぞれの種は原始的な生物から進化したものである",
+      "種の不変性を科学的に肯定する理論という側面をもつ",
+      "「人種」を人間の進化の過程と理解する根拠として使われた",
+      "人体測定による人種毎のデータは進化論的に解釈された",
+      "優生学的な知見に基づいて異人種間結婚は禁止された。"
+    ],
+    answer: [2, 5], 
+    explain: "【解説】\n・種の不変性はキリスト教的な理解のため誤り。\n・人種的な偏見によって異人種間の結婚は禁止され、さらにそうした偏見と制度を優生学は後押ししたので、誤り。"
+  },
+  {
+    q: "第6問：スペンサーによって主張された社会や文化の多様性を進歩の度合いとして捉える考え方を何というか。",
+    options: ["文化相対論", "社会多元化論", "優生種進化論", "社会進化論", "系統発生論"],
+    answer: 3,
+    explain: "生物の進化論を人間社会の発展に応用した考え方を「社会進化論」と呼びます。"
+  },
+  {
+    q: "第7問：フランス革命に影響を与えた思想はなにか。",
+    options: ["選民思想", "経験主義思想", "観念論的思想", "啓蒙思想", "合理思想"],
+    answer: 3,
+    explain: "理性の光によって旧体制の迷信や不平等を批判した「啓蒙思想」が市民革命の支柱となりました。"
+  },
+  {
+    q: "第8問：「国民」の説明として「誤っているもの」を1つ選べ。",
+    options: ["絶対主義体制の時代から国家への帰属意識と同胞意識がすでに存在していた", "当初は身分や地方の違いによるかなり多様な人々の集まりであった", "それぞれの国民は対面的な関係がなくても同胞意識を持つようになった", "国旗や国歌などを国家の象徴として共有するようになった"],
+    answer: 0,
+    explain: "絶対主義の時代は人々が身分や地方で分断されており、統一された国家への同胞意識はまだありませんでした。"
+  },
+  {
+    q: "第9問：ナショナリズムを促進した要因として「誤っているもの」を1つ選べ。",
+    options: ["新聞などのマスメディアに関連する産業の発展と消費の拡大", "工業化による農村から都市への労働者の人口移動", "村などの共同体に対する愛着や帰属意識", "国民の戦争への全面的な協力体制", "読み書きなどの基本的なリテラシーの共有"],
+    answer: 2,
+    explain: "「村などの狭い地域への愛着」は広域な「国家（国民）」への一体感を直接促進する要因としては不適切です。"
+  },
+  {
+    q: "第10問：オランダが植民地支配においてヒンドゥー教に注目した理由の説明として「誤っているもの」を1つ選べ。",
+    options: ["カースト制を通じて身分を固定するため", "これまでの国王や貴族の影響力を排除するため", "教育を受けたエリートによるバリの近代化をすすめていくため", "バリの文化を守る立場を打ち出すことで支配を正当化するため"],
+    answer: 2,
+    explain: "オランダはバリの伝統や社会を「固定化」してコントロールすることを狙いとしており、近代化を推進するためではありませんでした。"
+  },
+  {
+    q: "第11問：伝統芸能ケチャに関する説明として「誤っているもの」を1つ選べ。",
+    options: ["バリ人がその創作において中心的な役割を果たした", "バリ人にとって重要な現金収入の手段となった", "さまざまなバリの文化の組み合わせで作られた", "外国人の観光客向けパフォーマンスであった"],
+    answer: 0,
+    explain: "ケチャはドイツ人画家ヴァルター・シュピースらの関与によって観光向けに再構成された創作芸能です。"
+  },
+  {
+    q: "第12問：バリがインドネシア独立後、自律性を獲得するために出した提案を何というか。",
+    options: ["文化観光", "伝統文化振興", "文化保護政策", "少数民族保護", "観光経済振興"],
+    answer: 0,
+    explain: "バリ島は独自の文化を経済的資産として位置づけ、中央政府に対する自律性を保つため「文化観光」を提唱しました。"
+  },
+  {
+    q: "第13問：明治期に誕生した日本の伝統や文化を優れたものとして肯定的にとらえる思想を何というか。",
+    options: ["やまとごころ", "国粋主義", "新日本主義", "国民主義"],
+    answer: 1,
+    explain: "急速な欧米化対抗して日本の伝統・文化の優位性や価値を再評価・強調した思想を「国粋主義」と言います。"
+  },
+  {
+    q: "第14問：日本人論の特徴として欧米を普遍と仮定して、その差異から独自性を探求する傾向を何というか。",
+    options: ["他民族中心主義", "自民族周辺主義", "自民族相対主義", "自民族中心主義"],
+    answer: 1,
+    explain: "西洋（欧米）を標準・中心とし、日本をその「周辺（差異）」として位置づけながら語る態度を「自民族周辺主義」と言います。"
+  },
+  {
+    q: "第15問：異文化マニュアルの説明として「誤っているもの」を1つ選べ。",
+    options: ["語学への関心の高まりとともに、一般に拡がっていった", "従来の日本人論を踏襲し比較を通じて文化や社会の独自性を説明していた", "日本の独自の文化や社会を外国人に理解してもらうことを目的に作られた", "日本の経済成長と海外進出を背景に作成された"],
+    answer: 2,
+    explain: "異文化マニュアルは海外進出する日本人が「現地の異文化に適応するため」に作られたものであり、外国人に日本を理解してもらうためではありません。"
+  },
+  {
+    q: "第16問：文中の空欄（ 1 ）（ 2 ）に入る語句の正しい組み合わせを選べ。\n「移民の要因には、出身国の経験や状況に関係する（ 1 ）と移住先の状況や環境に関係する（ 2 ）とがある。」",
+    options: ["（1）プッシュ要因 （2）プル要因", "（1）プル要因 （2）プッシュ要因", "（1）内発的要因 （2）外発的要因", "（1）促進要因 （2）抑制要因"],
+    answer: 0,
+    explain: "母国の貧困や紛争など押し出す要因を「プッシュ要因」、移住先の賃金や治安の良さなど引き寄せる要因を「プル要因」と呼びます。"
+  },
+  {
+    q: "第17問：アメリカにおける19世紀後半から20世紀前半の移民と統合の状況に関する説明として「誤っているもの」を1つ選べ。",
+    options: ["黒人は奴隷から解放された後も同化の対象とされず差別が続いた", "新移民や有色人種系の移住者などの少数派は、エスニック・グループを形成した", "ヨーロッパ系の移民は差別されることはなかった", "アジア系の移民はわざわいをもたらす存在として敵視されることがあった"],
+    answer: 2,
+    explain: "アイルランド系や南欧・東欧出身のヨーロッパ系「新移民」は、WASP層とは異なる宗教や文化を持っていたため強い差別を受けました。"
+  },
+  {
+    q: "第18問：アメリカの主に南部で公共施設からレストランまでさまざまな場所での人種隔離を認める法律を何というか。",
+    options: ["白豪主義", "ジム・クロウ法", "祖父条項", "アパルトヘイト"],
+    answer: 1,
+    explain: "19世紀後半からアメリカ南部各州で制定された、黒人と白人の公共施設利用などを分離・隔離した法律群を「ジム・クロウ法」と呼びます。"
+  },
+  {
+    q: "第19問：公民権運動をめぐるアメリカ社会の動向の説明として「誤っているもの」を1つ選べ。",
+    options: ["バス・ボイコット運動によって勝ち取った違憲判決はバスのみに限定されたものであった", "以前からアフリカ系アメリカ人に対する差別撤廃にむけての動きは存在した", "公民権運動にたいしてほとんどの白人は反対としての立場を取った", "アメリカ政府は、当時のグローバルな情勢を考慮したことからも、人種差別撤廃にむけて動き出すことになった"],
+    answer: 2,
+    explain: "北部の白人リベラル層や学生、宗教界など多くの白人も賛同し運動を支援したため、「ほとんどの白人が反対した」は誤りです。"
+  },
+  {
+    q: "第20問：1960年代中盤のアメリカで、エスニック・マイノリティの社会進出を促進するため、入学などで定員枠を設ける等の政策を何と呼ぶか。",
+    options: ["フェミニズム", "アクション・リサーチ", "文化相対主義", "アファーマティブ・アクション"],
+    answer: 3,
+    explain: "差別による過去の構造的格差を是正するため、進学や雇用でマイノリティらを積極的に優遇・機会保障する措置を「アファーマティブ・アクション」と言います。"
+  },
+  {
+    q: "第21問：アメリカにおいて1980年代末に、主流の白人を中心に多文化主義などに対する反感によって生じた分断状態は何と呼ばれたか。",
+    options: ["文明の衝突", "文化戦争", "文化摩擦", "エスニック・コンフリクト"],
+    answer: 1,
+    explain: "伝統的なキリスト教的・保守的価値観と、多様性や自由主義を重視する価値観との対立・社会的分断を「文化戦争（Culture Wars）」と呼びます。"
+  },
+  {
+    q: "第22問：主に移民を含む少数派の人びとに対する偏見や憎悪から引き起こされる嫌がらせや犯罪を何と呼ぶか。",
+    options: ["数の暴力", "アパルトヘイト", "ヘイトクライム", "レイシャルクライム"],
+    answer: 2,
+    explain: "特定の人種、民族、宗教などへの偏見・憎悪（ヘイト）に基づく嫌がらせや攻撃・犯罪活動を「ヘイトクライム（憎悪犯罪）」と言います。"
+  },
+  {
+    q: "第23問：移民の増加にともない主に都市で形成されるエスニック・グループ内で社会生活が完結する状況を何と呼ぶか。",
+    options: ["エスニック・セントリズム", "エスニック・スクール", "エスニック・エンクレイブ", "エスニック・コミュニティ"],
+    answer: 2,
+    explain: "都市内部などで特定のエスニック集団が集住し、独自の言語・商業・社会生活空間が維持される「エスニックな飛び地」を「エスニック・エンクレイブ」と呼びます。"
+  },
+  {
+    q: "第24問：日本の技能実習生に関する説明として「誤っているもの」を1つ選べ。",
+    options: ["短期の滞在資格であるが、資格の変更はできない", "人権が守られていないという国際非難もあり制度自体が変更となった", "出身地域は東南アジアの国の人が多い", "働きながら技能を修得し本国で生かすことが制度の目的になっている"],
+    answer: 0,
+    explain: "技能実習を終えた後、条件を満たせば「特定技能」など別の在留資格へ移行・変更することが可能であるため、「資格の変更はできない」は誤りです。"
+  },
+  {
+    q: "第25問：新自由主義の政策の説明として「誤っているもの」を1つ選べ。",
+    options: ["公共事業によって雇用を確保する", "主に企業や富裕層への減税を行う", "労働組合の活動を抑圧する", "規制緩和を幅広く行う"],
+    answer: 0,
+    explain: "「公共事業による雇用の確保」は政府が市場に介入する『大きな政府（ケインズ主義）』の特徴です。小さな政府・市場原理を目指す新自由主義の政策としては誤りとなります。"
+  },
+  {
+    q: "第26問：新自由主義による影響の説明として「誤っているもの」を1つ選べ。",
+    options: ["中流・中間層が減り貧困層が次第に増加した", "富裕層に富が集中するようになった", "国際的な資本の移動が活発になった", "国の経済政策に対する決定力が強化された"],
+    answer: 3,
+    explain: "新自由主義による資本移動の自由化や多国籍企業の影響拡大により、国家が独自に経済を統制する決定力はむしろ『弱体化・低下した』とされます。"
+  },
+  {
+    q: "第27問：当初は戦後復興を目指す国家に、後に開発国向けの融資を行う国際組織を何というか。",
+    options: ["IMF", "世界銀行", "WTO", "GATT"],
+    answer: 1,
+    explain: "1944年に設立された「世界銀行（国際復興開発銀行）」は、ヨーロッパの戦後復興ののち、発展途上国（開発国）向けの開発資金融資を目的として活動しています。"
+  },
+  {
+    q: "第28問：世界銀行が債務国（開発国）への貸し出しで、その条件として提示するプログラムを何というか。",
+    options: ["ブレトンウッズ体制", "プラザ合意", "累積債務問題", "構造調整プログラム"],
+    answer: 3,
+    explain: "IMFや世界銀行が融資の条件（コンディショナリティ）として、貿易の自由化や規制緩和、市場原理の導入といった経済構造の改革を要求する枠組みを「構造調整プログラム（SAPs）」と言います。"
+  },
+  {
+    q: "第29問：多国籍企業に関する説明として「誤っているもの」を1つ選べ。",
+    options: ["国家を凌駕する経済規模を持つ企業も珍しくはない", "多くの企業は北半球に本拠地を置く", "企業の経済活動は国家権力のコントロール下に置かれている", "デザインなどの付加価値を生産する場は先進国である傾向が強い", "グローバルなサプライチェーンを形成する"],
+    answer: 2,
+    explain: "多国籍企業は国境を越えて経済活動を展開するため、一国の国家権力による規制や統制が及びにくくなっており、「コントロール下に置かれている」は誤りです。"
+  },
+  {
+    q: "第30問：企業が自社のサプライチェーン上の人権侵害を特定・防止・是正する継続的な調査義務を何と呼ぶか。",
+    options: ["人権デューデリジェンス", "スウェット・ショップ", "アライアンス", "アコード"],
+    answer: 0,
+    explain: "自社および供給網（サプライチェーン）全体における強制労働や児童労働などの人権リスクを把握・予防・是正する継続的なプロセスを「人権デューデリジェンス」と呼びます。"
+  }
+];
+
+let targetQuestions = []; // 今回出題する問題のインデックス配列
+let currentQ = 0;
+let userAnswers = []; // 解答履歴を保存
+let currentMultiSelections = []; // 複数選択の一時保存
+
+// ========== 画面切り替えの処理 ==========
+function hideAllScreens() {
+  document.getElementById("start-screen").style.display = "none";
+  document.getElementById("quiz-screen").style.display = "none";
+  document.getElementById("result-screen").style.display = "none";
+  document.getElementById("list-screen").style.display = "none";
+}
+
+function backToMenu() {
+  hideAllScreens();
+  document.getElementById("start-screen").style.display = "block";
+}
+
+// 最初から全問解く
+function startQuiz() {
+  hideAllScreens();
+  document.getElementById("quiz-screen").style.display = "block";
+  
+  targetQuestions = quizData.map((_, index) => index); // 全問題（0〜29）をセット
+  currentQ = 0;
+  userAnswers = new Array(targetQuestions.length).fill(null);
+  loadQuestion();
+}
+
+// 間違えた問題だけをやり直す
+function startRetry() {
+  hideAllScreens();
+  document.getElementById("quiz-screen").style.display = "block";
+  
+  let nextTargets = [];
+  targetQuestions.forEach((originalIndex, i) => {
+    const q = quizData[originalIndex];
+    const ans = userAnswers[i];
+    let isCorrect = false;
+    
+    if (ans !== null) {
+      if (Array.isArray(q.answer)) {
+        if (ans.length === q.answer.length && ans.every(v => q.answer.includes(v))) {
+          isCorrect = true;
+        }
+      } else {
+        if (ans === q.answer) isCorrect = true;
+      }
+    }
+    
+    if (!isCorrect) {
+      nextTargets.push(originalIndex); // 不正解だった問題だけ追加
+    }
+  });
+  
+  targetQuestions = nextTargets;
+  currentQ = 0;
+  userAnswers = new Array(targetQuestions.length).fill(null);
+  
+  loadQuestion();
+}
+
+function showList() {
+  hideAllScreens();
+  document.getElementById("list-screen").style.display = "block";
+  
+  const container = document.getElementById("qa-list-container");
+  let listHTML = "";
+  quizData.forEach((qData) => {
+    listHTML += `<div class="qa-item">`;
+    listHTML += `<div class="qa-q">${qData.q}</div>`;
+    
+    let answerText = "";
+    if (Array.isArray(qData.answer)) {
+      let ansArray = qData.answer.map(idx => `${idx + 1}. ${qData.options[idx]}`);
+      answerText = ansArray.join("<br>");
+    } else {
+      answerText = `${qData.answer + 1}. ${qData.options[qData.answer]}`;
+    }
+    
+    listHTML += `<div class="qa-a">正解：<br>${answerText}</div>`;
+    listHTML += `<div class="qa-exp"><strong>解説：</strong><br>${qData.explain}</div>`;
+    listHTML += `</div>`;
+  });
+  container.innerHTML = listHTML;
+}
+
+// ========== クイズ本体の処理 ==========
+function loadQuestion() {
+  const originalIndex = targetQuestions[currentQ];
+  const qData = quizData[originalIndex];
+  const isMulti = Array.isArray(qData.answer);
+  const hasAnswered = userAnswers[currentQ] !== null;
+  
+  document.getElementById("progress").innerText = `第 ${currentQ + 1} / ${targetQuestions.length} 問`;
+  document.getElementById("question").innerText = qData.q;
+  
+  const optionsContainer = document.getElementById("options");
+  optionsContainer.innerHTML = "";
+  currentMultiSelections = [];
+
+  qData.options.forEach((opt, index) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.innerText = `${index + 1}. ${opt}`;
+    
+    if (!hasAnswered) {
+      btn.onclick = () => selectOption(index, btn, isMulti);
+    } else {
+      btn.disabled = true;
+    }
+    optionsContainer.appendChild(btn);
+  });
+
+  document.getElementById("feedback").style.display = "none";
+  document.getElementById("submit-multi-btn").style.display = (isMulti && !hasAnswered) ? "block" : "none";
+  document.getElementById("prev-btn").style.display = currentQ > 0 ? "block" : "none";
+  document.getElementById("next-btn").style.display = "none";
+
+  if (hasAnswered) {
+    evaluateAnswer(userAnswers[currentQ]);
+  }
+}
+
+function selectOption(selectedIndex, btn, isMulti) {
+  if (isMulti) {
+    const idx = currentMultiSelections.indexOf(selectedIndex);
+    if (idx > -1) {
+      currentMultiSelections.splice(idx, 1);
+      btn.classList.remove("selected");
+    } else {
+      currentMultiSelections.push(selectedIndex);
+      btn.classList.add("selected");
+    }
+  } else {
+    userAnswers[currentQ] = selectedIndex;
+    evaluateAnswer(selectedIndex);
+  }
+}
+
+function submitMulti() {
+  const originalIndex = targetQuestions[currentQ];
+  const qData = quizData[originalIndex];
+  if (currentMultiSelections.length !== qData.answer.length) {
+    alert(`正解を ${qData.answer.length} つ選んでください。`);
+    return;
+  }
+  userAnswers[currentQ] = [...currentMultiSelections];
+  document.getElementById("submit-multi-btn").style.display = "none";
+  evaluateAnswer(userAnswers[currentQ]);
+}
+
+function evaluateAnswer(ans) {
+  const originalIndex = targetQuestions[currentQ];
+  const qData = quizData[originalIndex];
+  const isMulti = Array.isArray(qData.answer);
+  const btns = document.querySelectorAll(".option-btn");
+  let isCorrect = false;
+
+  if (isMulti) {
+    isCorrect = ans.length === qData.answer.length && ans.every(v => qData.answer.includes(v));
+    btns.forEach((btn, index) => {
+      btn.onclick = null;
+      btn.disabled = true;
+      if (qData.answer.includes(index)) btn.classList.add("correct");
+      if (ans.includes(index) && !qData.answer.includes(index)) btn.classList.add("wrong");
+      btn.classList.remove("selected");
+    });
+  } else {
+    isCorrect = ans === qData.answer;
+    btns.forEach((btn, index) => {
+      btn.onclick = null;
+      btn.disabled = true;
+      if (index === qData.answer) btn.classList.add("correct");
+      if (ans === index && ans !== qData.answer) btn.classList.add("wrong");
+    });
+  }
+
+  const feedbackTitle = document.getElementById("feedback-title");
+  if (isCorrect) {
+    feedbackTitle.innerText = "⭕️ 正解！";
+    feedbackTitle.style.color = "#28a745";
+  } else {
+    feedbackTitle.innerText = "❌ 不正解...";
+    feedbackTitle.style.color = "#dc3545";
+  }
+  document.getElementById("feedback-text").innerText = qData.explain;
+  document.getElementById("feedback").style.display = "block";
+  document.getElementById("next-btn").style.display = "block";
+}
+
+function prevQuestion() {
+  if (currentQ > 0) {
+    currentQ--;
+    loadQuestion();
+  }
+}
+
+function nextQuestion() {
+  if (currentQ < targetQuestions.length - 1) {
+    currentQ++;
+    loadQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  let finalScore = 0;
+  let hasWrong = false;
+  
+  targetQuestions.forEach((originalIndex, i) => {
+    const q = quizData[originalIndex];
+    const ans = userAnswers[i];
+    let isCorrect = false;
+    
+    if (ans !== null) {
+      if (Array.isArray(q.answer)) {
+        if (ans.length === q.answer.length && ans.every(v => q.answer.includes(v))) {
+          isCorrect = true;
+        }
+      } else {
+        if (ans === q.answer) isCorrect = true;
+      }
+    }
+    
+    if (isCorrect) {
+      finalScore++;
+    } else {
+      hasWrong = true; // 1問でも間違えていたらtrueにする
+    }
+  });
+
+  hideAllScreens();
+  document.getElementById("result-screen").style.display = "block";
+  document.getElementById("score").innerText = `${finalScore} / ${targetQuestions.length}`;
+  
+  // 間違えた問題がある場合のみ「間違えた問題だけをやり直す」ボタンを表示
+  const retryBtn = document.getElementById("retry-btn");
+  if (hasWrong) {
+    retryBtn.style.display = "inline-block";
+  } else {
+    retryBtn.style.display = "none";
+  }
+}
+
+backToMenu();
+</script>
+
+</body>
+</html>
